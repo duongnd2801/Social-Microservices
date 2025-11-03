@@ -1,7 +1,7 @@
 package com.duong.profile.repository;
 
 import com.duong.profile.entity.UserProfile;
-import com.duong.profile.repository.projection.SuggestedUserRow;
+import com.duong.profile.dto.response.projection.SuggestedUserRow;
 import org.springframework.data.neo4j.repository.Neo4jRepository;
 import org.springframework.data.neo4j.repository.query.Query;
 import org.springframework.stereotype.Repository;
@@ -12,7 +12,6 @@ import java.util.Optional;
 @Repository
 public interface UserProfileRepository extends Neo4jRepository<UserProfile, String> {
 
-    // Load profile kèm followers/following để mapper đếm/list chính xác
     @Query("""
       MATCH (p:user_profile {userId:$userId})
       OPTIONAL MATCH (p)-[:FOLLOWS]->(fol:user_profile)
@@ -23,10 +22,30 @@ public interface UserProfileRepository extends Neo4jRepository<UserProfile, Stri
 
     Optional<UserProfile> findByUserId(String userId);
 
-    // search username (LIKE); có thể đổi thành CONTAINS + toLower nếu cần case-insensitive
+    // Tìm user nhìn thấy được đối với 'me'
+    @Query("""
+      MATCH (cand:user_profile)
+      WHERE toLower(cand.username) CONTAINS toLower($q)
+        AND (
+              cand.visibility = 'PUBLIC'
+           OR cand.userId = $me
+           OR (
+                cand.visibility = 'FRIENDS' AND
+                EXISTS {
+                  MATCH (m:user_profile {userId:$me}),
+                        (cand)-[:FOLLOWS]->(m),
+                        (m)-[:FOLLOWS]->(cand)
+                }
+              )
+        )
+      RETURN cand
+      ORDER BY cand.username ASC
+      SKIP $skip LIMIT $limit
+    """)
+    List<UserProfile> searchVisibleUsers(String me, String q, long skip, long limit);
+
     List<UserProfile> findAllByUsernameLike(String username);
 
-    // Follow / Unfollow (idempotent)
     @Query("""
       MATCH (a:user_profile {userId:$followerId})
       MATCH (b:user_profile {userId:$targetId})
@@ -40,16 +59,19 @@ public interface UserProfileRepository extends Neo4jRepository<UserProfile, Stri
     """)
     void unfollow(String followerId, String targetId);
 
-    // List + Count
     @Query("""
       MATCH (:user_profile {userId:$userId})-[:FOLLOWS]->(u:user_profile)
-      RETURN u ORDER BY u.username SKIP $skip LIMIT $limit
+      RETURN u
+      ORDER BY u.username
+      SKIP $skip LIMIT $limit
     """)
     List<UserProfile> findFollowingPage(String userId, long skip, long limit);
 
     @Query("""
       MATCH (u:user_profile)-[:FOLLOWS]->(:user_profile {userId:$userId})
-      RETURN u ORDER BY u.username SKIP $skip LIMIT $limit
+      RETURN u
+      ORDER BY u.username
+      SKIP $skip LIMIT $limit
     """)
     List<UserProfile> findFollowersPage(String userId, long skip, long limit);
 
@@ -65,13 +87,20 @@ public interface UserProfileRepository extends Neo4jRepository<UserProfile, Stri
     """)
     long countFollowers(String userId);
 
-    // Mutual friends = me -> A -> cand
+    @Query("""
+      MATCH (a:user_profile {userId:$userId1})-[:FOLLOWS]->(b:user_profile {userId:$userId2}),
+            (b)-[:FOLLOWS]->(a)
+      RETURN COUNT(*) > 0
+    """)
+    boolean existsMutualFollow(String userId1, String userId2);
+
+    // Gợi ý theo mutuals (bỏ PRIVATE)
     @Query("""
       MATCH (me:user_profile {userId:$me})-[:FOLLOWS]->(:user_profile)-[:FOLLOWS]->(cand:user_profile)
       WHERE cand.userId <> $me
         AND NOT (me)-[:FOLLOWS]->(cand)
+        AND cand.visibility <> 'PRIVATE'
       WITH cand, count(*) AS mutuals
-      // chỉ trả khi có ít nhất 1 mutual
       WHERE mutuals >= 1
       RETURN cand.userId AS userId,
              cand.username AS username,
@@ -86,14 +115,16 @@ public interface UserProfileRepository extends Neo4jRepository<UserProfile, Stri
       MATCH (me:user_profile {userId:$me})-[:FOLLOWS]->(:user_profile)-[:FOLLOWS]->(cand:user_profile)
       WHERE cand.userId <> $me
         AND NOT (me)-[:FOLLOWS]->(cand)
+        AND cand.visibility <> 'PRIVATE'
       RETURN count(DISTINCT cand)
     """)
     long countMutualSuggestions(String me);
 
-    // Fallback: người "phổ biến" theo số followers (khi mutuals không có)
+    // Fallback phổ biến (bỏ PRIVATE)
     @Query("""
       MATCH (cand:user_profile)
       WHERE cand.userId <> $me
+        AND cand.visibility <> 'PRIVATE'
         AND NOT EXISTS { MATCH (me:user_profile {userId:$me})-[:FOLLOWS]->(cand) }
       OPTIONAL MATCH (f:user_profile)-[:FOLLOWS]->(cand)
       WITH cand, count(f) AS followers
@@ -110,10 +141,9 @@ public interface UserProfileRepository extends Neo4jRepository<UserProfile, Stri
     @Query("""
       MATCH (cand:user_profile)
       WHERE cand.userId <> $me
+        AND cand.visibility <> 'PRIVATE'
         AND NOT EXISTS { MATCH (me:user_profile {userId:$me})-[:FOLLOWS]->(cand) }
-      OPTIONAL MATCH (f:user_profile)-[:FOLLOWS]->(cand)
       RETURN count(DISTINCT cand)
     """)
     long countPopularSuggestions(String me);
-
 }

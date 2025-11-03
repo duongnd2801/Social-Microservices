@@ -1,5 +1,6 @@
 package com.duong.profile.dto.request;
 
+import com.duong.profile.enums.Visibility;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -16,4 +17,6 @@ public class UpdateProfileRequest {
     String lastName;
     LocalDate dob;
     String city;
+
+    private Visibility visibility;
 }

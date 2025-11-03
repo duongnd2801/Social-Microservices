@@ -1,5 +1,6 @@
 package com.duong.profile.entity;
 
+import com.duong.profile.enums.Visibility;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import org.springframework.data.neo4j.core.schema.*;
@@ -39,4 +40,7 @@ public class UserProfile {
 
     @Relationship(type = "FOLLOWS", direction = Relationship.Direction.INCOMING)
     Set<UserProfile> followers = new HashSet<>();
+
+    @Builder.Default
+    Visibility visibility = Visibility.PUBLIC;
 }

@@ -1,5 +1,6 @@
 package com.duong.profile.dto.response;
 
+import com.duong.profile.enums.Visibility;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -21,6 +22,8 @@ public class UserProfileResponse {
     String lastName;
     LocalDate dob;
     String city;
+
+    Visibility visibility;
 
     private int followersCount;
     private int followingCount;

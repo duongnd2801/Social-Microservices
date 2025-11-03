@@ -1,4 +1,4 @@
-package com.duong.profile.repository.projection;
+package com.duong.profile.dto.response.projection;
 
 public record SuggestedUserRow(
         String userId,
