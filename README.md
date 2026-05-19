@@ -139,5 +139,3 @@ Chat (realtime):
 MIT License — cập nhật theo nhu cầu dự án.
 
 ---
-
-Nếu bạn muốn mình cập nhật README từng service (api-gateway/README.md, chat-service/README.md) hoặc tạo PR thay vì commit trực tiếp lên nhánh mặc định, hãy báo mình biết.
