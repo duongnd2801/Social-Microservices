@@ -31,7 +31,7 @@ Dự án này là một ví dụ về hệ thống mạng xã hội nhỏ đư�
 - chat-service: Chat realtime giữa người dùng (WebSocket / STOMP / Socket.IO).
 - (Có thể mở rộng): auth-service, feed-service, notification-service, media-service,...
 
-Giao tiếp giữa các service có thể sử dụng: REST (HTTP/JSON), gRPC, hoặc message broker (Kafka / RabbitMQ) để xử lý bất đồng bộ.
+Giao tiếp giữa các service có thể sử dụng: REST (HTTP/JSON), gRPC, hoặc message broker Kafka để xử lý bất đồng bộ.
 
 ---
 ## Công nghệ chính
@@ -44,7 +44,7 @@ Dựa trên ngôn ngữ của repo:
   - WebSocket / STOMP cho chat realtime
   - Cơ sở dữ liệu: PostgreSQL / MongoDB
   - Cache / Session: Redis
-  - Message broker (tuỳ chọn): Kafka / RabbitMQ
+  - Message broker: Kafka 
   - Container: Docker, Docker Compose, Kubernetes
   - CI/CD: GitHub Actions / GitLab CI
 
